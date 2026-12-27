@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>وُبر | Wabar — بوتيك الفروات التفاعلي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --burgundy: #4A151B;
+      --burgundy-dark: #2B0B0F;
+      --gold: #C8A27A;
+      --cream: #F6EFE8;
+      --glass: rgba(24, 7, 10, 0.72);
+      --border: rgba(200, 162, 122, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--burgundy-dark);
+      color: var(--cream);
+      font-family: 'Cairo', sans-serif;
+    }
+
+    /* واجهة البوتيك كاملة الشاشة */
+    .boutique-stage {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: url("./bg-wabar.jpg") center center / cover no-repeat;
+    }
+
+    .boutique-stage::after {
+      content: "";
+      position: inset;
+      inset: 0;
+      background: radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0.04), rgba(20, 4, 7, 0.42));
+      pointer-events: none;
+    }
+
+    /* شريط علوي خفيف */
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      inset-inline: 18px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .brand-pill, .bag-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      color: var(--cream);
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .brand-pill strong {
+      font-family: 'Amiri', serif;
+      font-size: 19px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .bag-btn:hover, .brand-pill:hover {
+      transform: translateY(-1px);
+      border-color: var(--gold);
+    }
+
+    .bag-count {
+      min-width: 24px;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: var(--burgundy-dark);
+      font-weight: 700;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ستاند الفروات الأفقي فوق الطاولة */
+    .rack-layer {
+      position: absolute;
+      left: 50%;
+      top: 47%;
+      transform: translate(-50%, -50%);
+      width: min(94vw, 1180px);
+      z-index: 15;
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: clamp(4px, 1vw, 14px);
+      align-items: end;
+      padding-inline: 12px;
+    }
+
+    .hanger-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: grab;
+      user-select: none;
+      transition: transform 0.28s ease, filter 0.28s ease;
+    }
+
+    .hanger-item:active {
+      cursor: grabbing;
+    }
+
+    .hanger-item:hover {
+      transform: translateY(-10px) scale(1.06);
+      z-index: 20;
+      filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.45));
+    }
+
+    .hanger-item img {
+      width: 100%;
+      max-height: clamp(150px, 31vh, 300px);
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.32));
+    }
+
+    .item-tag {
+      margin-top: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(24, 7, 10, 0.78);
+      border: 1px solid rgba(200, 162, 122, 0.3);
+      font-size: 11px;
+      color: var(--cream);
+      white-space: nowrap;
+      opacity: 0.92;
+    }
+
+    /* كيس وُبر في الركن السفلي */
+    .bag-dropzone {
+      position: fixed;
+      bottom: 18px;
+      inset-inline-start: 20px;
+      z-index: 25;
+      width: clamp(92px, 14vw, 155px);
+      cursor: pointer;
+      transition: transform 0.25s ease, filter 0.25s ease;
+    }
+
+    .bag-dropzone.drag-over {
+      transform: scale(1.12);
+      filter: drop-shadow(0 0 18px rgba(200, 162, 122, 0.75));
+    }
+
+    .bag-dropzone img {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.55));
+    }
+
+    .bag-badge {
+      position: absolute;
+      top: 6px;
+      inset-inline-end: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: var(--burgundy-dark);
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* معاينة خفيفة عند لمس الفروة */
+    .preview-sheet {
+      position: fixed;
+      bottom: 20px;
+      inset-inline-end: 20px;
+      z-index: 40;
+      width: min(360px, calc(100vw - 40px));
+      padding: 16px;
+      border-radius: 20px;
+      background: rgba(28, 7, 11, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 22px 45px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    .preview-sheet.open {
+      display: block;
+    }
+
+    .preview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .preview-head h3 {
+      font-family: 'Amiri', serif;
+      font-size: 22px;
+      color: var(--cream);
+    }
+
+    .price {
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 15px;
+      margin-top: 2px;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--cream);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .sizes {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+
+    .size-btn {
+      flex: 1;
+      padding: 7px 0;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--cream);
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .size-btn.active {
+      background: var(--gold);
+      color: var(--burgundy-dark);
+      border-color: var(--gold);
+      font-weight: 700;
+    }
+
+    .add-btn, .checkout-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--gold);
+      color: var(--burgundy-dark);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* درج الحقيبة */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      justify-content: flex-end;
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer {
+      width: min(390px, 92vw);
+      height: 100%;
+      background: #23070B;
+      border-inline-start: 1px solid var(--border);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .drawer-items {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cart-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(200, 162, 122, 0.18);
+    }
+
+    .cart-row img {
+      width: 44px;
+      height: 54px;
+      object-fit: contain;
+    }
+
+    .remove-btn {
+      background: transparent;
+      border: 1px solid rgba(246, 239, 232, 0.25);
+      color: var(--cream);
+      border-radius: 8px;
+      padding: 4px 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 60;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: var(--burgundy-dark);
+      font-weight: 700;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 768px) {
+      .rack-layer {
+        top: 49%;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        row-gap: 10px;
+      }
+      .hanger-item img {
+        max-height: 125px;
+      }
+      .bag-dropzone {
+        width: 96px;
+        bottom: 14px;
+        inset-inline-start: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="boutique-stage" id="stage">
+    <header class="top-bar">
+      <div class="brand-pill">
+        <strong>وُبر</strong>
+        <span>WABAR</span>
+      </div>
+      <button class="bag-btn" id="openDrawerBtn" type="button">
+        <span>الحقيبة</span>
+        <span class="bag-count" id="topCount">0</span>
+      </button>
+    </header>
+
+    <section class="rack-layer" id="rackLayer" aria-label="ستاند الفروات"></section>
+
+    <div class="bag-dropzone" id="bagDropzone" title="اسحبي الفروة إلى الكيس أو اضغطي لفتح الحقيبة">
+      <span class="bag-badge" id="bagBadge">0</span>
+      <img src="./bag.png" alt="كيس وُبر" />
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <aside class="preview-sheet" id="previewSheet" aria-live="polite">
+    <div class="preview-head">
+      <div>
+        <h3 id="previewTitle"></h3>
+        <div class="price" id="previewPrice"></div>
+      </div>
+      <button class="close-btn" id="closePreviewBtn" type="button">✕</button>
+    </div>
+    <p id="previewDesc" style="font-size: 13px; color: rgba(246,239,232,0.82);"></p>
+    <div class="sizes" id="sizesBox">
+      <button class="size-btn active" data-size="M" type="button">M</button>
+      <button class="size-btn" data-size="L" type="button">L</button>
+      <button class="size-btn" data-size="XL" type="button">XL</button>
+      <button class="size-btn" data-size="XXL" type="button">XXL</button>
+    </div>
+    <button class="add-btn" id="addToBagBtn" type="button">إضافة إلى كيس وُبر</button>
+  </aside>
+
+  <div class="drawer-backdrop" id="drawerBackdrop">
+    <aside class="drawer">
+      <div class="preview-head">
+        <div>
+          <h3>حقيبة وُبر</h3>
+          <div class="price" id="drawerTotal">المجموع: 0 ر.س</div>
+        </div>
+        <button class="close-btn" id="closeDrawerBtn" type="button">✕</button>
+      </div>
+      <div class="drawer-items" id="drawerItems"></div>
+      <button class="checkout-btn" id="checkoutBtn" type="button">تأكيد الطلب</button>
+    </aside>
+  </div>
+
+  <script>
+    const products = [
+      { id: 1, name: "فروة وُبر — أزرق ملكي", price: 380, img: "./farwa1.png", desc: "تطريز تراثي متقن وبطانة فرو ناعمة." },
+      { id: 2, name: "فروة وُبر — رمادي لؤلؤي", price: 360, img: "./farwa2.png", desc: "انسيابية شتوية خفيفة بلمسة فاخرة." },
+      { id: 3, name: "فروة وُبر — عنابي أصيل", price: 410, img: "./farwa3.png", desc: "هوية وُبر العنابية مع حواف مطرزة." },
+      { id: 4, name: "فروة وُبر — بيج رملي", price: 370, img: "./farwa4.png", desc: "درجة دافئة تلائم الإطلالات اليومية." },
+      { id: 5, name: "فروة وُبر — فحمي مطرز", price: 390, img: "./farwa5.png", desc: "نقشة هندسية بارزة على الصدر والأكمام." },
+      { id: 6, name: "فروة وُبر — رمادي بجيوب", price: 385, img: "./farwa6.png", desc: "تصميم عملي أنيق للشتاء." },
+      { id: 7, name: "فروة وُبر — جملي فاخر", price: 420, img: "./farwa7.png", desc: "لون جملي كلاسيكي مع تطريز يدوي." },
+      { id: 8, name: "فروة وُبر — بني داكن", price: 395, img: "./farwa8.png", desc: "دفء مضاعف وقصة مريحة." }
+    ];
+
+    let cart = [];
+    let selectedProduct = null;
+    let selectedSize = "M";
+
+    const rackLayer = document.getElementById("rackLayer");
+    const previewSheet = document.getElementById("previewSheet");
+    const previewTitle = document.getElementById("previewTitle");
+    const previewPrice = document.getElementById("previewPrice");
+    const previewDesc = document.getElementById("previewDesc");
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const drawerItems = document.getElementById("drawerItems");
+    const drawerTotal = document.getElementById("drawerTotal");
+    const bagDropzone = document.getElementById("bagDropzone");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    function renderRack() {
+      rackLayer.innerHTML = "";
+      products.forEach((item) => {
+        const el = document.createElement("div");
+        el.className = "hanger-item";
+        el.draggable = true;
+        el.innerHTML = `
+          <img src="${item.img}" alt="${item.name}" />
+          <span class="item-tag">${item.price} ر.س</span>
+        `;
+
+        el.addEventListener("click", () => openPreview(item));
+
+        el.addEventListener("dragstart", (e) => {
+          e.dataTransfer.setData("text/plain", String(item.id));
+        });
+
+        rackLayer.appendChild(el);
+      });
+    }
+
+    function openPreview(item) {
+      selectedProduct = item;
+      previewTitle.textContent = item.name;
+      previewPrice.textContent = `${item.price} ر.س`;
+      previewDesc.textContent = item.desc;
+      previewSheet.classList.add("open");
+    }
+
+    function addItem(item, size = "M") {
+      const existing = cart.find((c) => c.id === item.id && c.size === size);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ ...item, size, qty: 1 });
+      }
+      updateBagUI();
+      showToast(`أُضيفت ${item.name} (${size}) إلى الكيس`);
+    }
+
+    function updateBagUI() {
+      const totalQty = cart.reduce((sum, c) => sum + c.qty, 0);
+      const totalPrice = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+
+      document.getElementById("topCount").textContent = totalQty;
+      document.getElementById("bagBadge").textContent = totalQty;
+      drawerTotal.textContent = `المجموع: ${totalPrice} ر.س`;
+
+      if (!cart.length) {
+        drawerItems.innerHTML = `<p style="opacity:0.7;font-size:14px;">الحقيبة فارغة — اضغطي أو اسحبي أي فروة إلى الكيس.</p>`;
+        return;
+      }
+
+      drawerItems.innerHTML = cart
+        .map(
+          (c, idx) => `
+          <div class="cart-row">
+            <img src="${c.img}" alt="${c.name}" />
+            <div style="flex:1;">
+              <div style="font-size:13px;font-weight:700;">${c.name}</div>
+              <div style="font-size:12px;color:var(--gold);">مقاس ${c.size} × ${c.qty} — ${c.price * c.qty} ر.س</div>
+            </div>
+            <button class="remove-btn" type="button" onclick="removeItem(${idx})">حذف</button>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    window.removeItem = function (idx) {
+      cart.splice(idx, 1);
+      updateBagUI();
+    };
+
+    document.querySelectorAll(".size-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".size-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedSize = btn.dataset.size;
+      });
+    });
+
+    document.getElementById("addToBagBtn").addEventListener("click", () => {
+      if (!selectedProduct) return;
+      addItem(selectedProduct, selectedSize);
+      previewSheet.classList.remove("open");
+    });
+
+    document.getElementById("closePreviewBtn").addEventListener("click", () => {
+      previewSheet.classList.remove("open");
+    });
+
+    document.getElementById("openDrawerBtn").addEventListener("click", () => {
+      drawerBackdrop.classList.add("open");
+    });
+
+    bagDropzone.addEventListener("click", () => {
+      drawerBackdrop.classList.add("open");
+    });
+
+    document.getElementById("closeDrawerBtn").addEventListener("click", () => {
+      drawerBackdrop.classList.remove("open");
+    });
+
+    drawerBackdrop.addEventListener("click", (e) => {
+      if (e.target === drawerBackdrop) drawerBackdrop.classList.remove("open");
+    });
+
+    bagDropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      bagDropzone.classList.add("drag-over");
+    });
+
+    bagDropzone.addEventListener("dragleave", () => {
+      bagDropzone.classList.remove("drag-over");
+    });
+
+    bagDropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      bagDropzone.classList.remove("drag-over");
+      const id = Number(e.dataTransfer.getData("text/plain"));
+      const item = products.find((p) => p.id === id);
+      if (item) addItem(item, selectedSize);
+    });
+
+    document.getElementById("checkoutBtn").addEventListener("click", () => {
+      if (!cart.length) return showToast("الحقيبة فارغة");
+      showToast("تم تسجيل طلبك في حقيبة وُبر");
+      cart = [];
+      updateBagUI();
+      drawerBackdrop.classList.remove("open");
+    });
+
+    renderRack();
+    updateBagUI();
+  </script>
+</body>
+</html>
